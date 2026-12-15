@@ -21,12 +21,18 @@ class HomePage {
 
     async openHomePage() {
 
-        return await this.page.goto('https://asktia.com/', {
-            waitUntil: 'domcontentloaded',
-            timeout: 60000
-        });
+    const response = await this.page.goto('https://asktia.com/', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000
+    });
 
-    }
+    await this.page.locator('body').waitFor({
+        state: 'visible',
+        timeout: 15000
+    });
+
+    return response;
+}
 
     async getPageTitle() {
 

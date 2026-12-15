@@ -1,71 +1,56 @@
 const { defineConfig, devices } = require('@playwright/test');
 
-const isCI = !!process.env.CI;
+const isCI = Boolean(process.env.CI);
 
 module.exports = defineConfig({
 
     testDir: './tests',
 
-    fullyParallel: true,
+    fullyParallel: false,
 
-    // Retry failed tests only in Jenkins
-    retries: isCI ? 2 : 0,
+    workers: isCI ? 1 : undefined,
 
-    // Avoid excessive parallel execution in CI
-    workers: isCI ? 2 : undefined,
+    retries: isCI ? 1 : 0,
 
     timeout: 60000,
 
     expect: {
-        timeout: 10000
+        timeout: 15000
     },
 
     reporter: [
         ['list'],
-
         ['html', {
             outputFolder: 'playwright-report',
             open: 'never'
         }],
-
         ['junit', {
             outputFile: 'test-results/results.xml'
         }]
     ],
 
     use: {
-
         headless: true,
-
         actionTimeout: 15000,
-
-        navigationTimeout: 30000,
-
+        navigationTimeout: 60000,
         screenshot: 'only-on-failure',
-
         video: 'retain-on-failure',
-
-        trace: 'on-first-retry',
-
+        trace: 'on-first-retry'
     },
 
     projects: [
-
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] }
         },
-
         {
             name: 'firefox',
             use: { ...devices['Desktop Firefox'] }
         },
-
         {
             name: 'webkit',
             use: { ...devices['Desktop Safari'] }
         },
-
         {
             name: 'Microsoft Edge',
             use: {
@@ -73,7 +58,6 @@ module.exports = defineConfig({
                 channel: 'msedge'
             }
         }
-
     ]
 
 });

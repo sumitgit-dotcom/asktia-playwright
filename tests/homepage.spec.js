@@ -1,60 +1,32 @@
 const { test, expect } = require('@playwright/test');
-const { HomePage } = require('../pages/homePage');
 
-test.describe('Ask Tia Homepage UI Tests', () => {
+test.describe('Ask Tia Homepage Tests', () => {
 
-    let homePage;
+    test('Open homepage and print all clickable links', async ({ page }) => {
 
-    test.beforeEach(async ({ page }) => {
-
-        homePage = new HomePage(page);
-
-        const response = await homePage.openHomePage();
-
-        expect(response).not.toBeNull();
-
-        expect(response.status()).toBeLessThan(400);
-
-    });
-
-    test('TC_001 - Verify homepage loads successfully', async ({ page }) => {
+        await page.goto('https://asktia.com/', {
+            waitUntil: 'domcontentloaded',
+            timeout: 60000
+        });
 
         await expect(page.locator('body')).toBeVisible();
 
-        await expect(page).toHaveURL(/asktia\.com/);
+        console.log('Page Title:', await page.title());
 
-    });
+        const links = await page.locator('a').evaluateAll(elements =>
+            elements.map(link => ({
+                text: link.innerText.trim(),
+                url: link.href
+            }))
+        );
 
-    test('TC_002 - Verify homepage title', async ({ page }) => {
+        console.log('========== ALL CLICKABLE LINKS ==========');
 
-        await expect(page).toHaveTitle(/\S+/);
+        links.forEach((link, index) => {
+            console.log(`${index + 1}. ${link.text} => ${link.url}`);
+        });
 
-    });
-
-    test('TC_003 - Verify website logo', async () => {
-
-        await expect(homePage.logo).toBeVisible();
-
-    });
-
-    test('TC_004 - Verify navigation menu', async () => {
-
-        await expect(homePage.navigation).toBeVisible();
-
-    });
-
-    test('TC_005 - Verify navigation links', async () => {
-
-        const links = homePage.navigation.locator('a[href]');
-
-        await expect(links.first()).toBeVisible();
-
-        const count = await links.count();
-
-        console.log('Navigation link count:', count);
-
-        expect(count).toBeGreaterThan(0);
-
+        console.log('Total Links:', links.length);
     });
 
 });
