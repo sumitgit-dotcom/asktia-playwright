@@ -32,6 +32,12 @@ pipeline {
             }
         }
 
+        stage('Run Playwright Tests') {
+    steps {
+        bat 'npx.cmd playwright test --project=chromium --workers=1'
+    }
+}
+
     }
 
     post {
