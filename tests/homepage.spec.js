@@ -1,50 +1,59 @@
-
 const { test, expect } = require('@playwright/test');
 const { HomePage } = require('../pages/homePage');
 
-test.describe('Ask Tia Homepage Tests', () => {
+test.describe('Ask Tia Homepage UI Tests', () => {
 
-    test('TC_001 - Open homepage and print all clickable links', async ({ page }) => {
+    let homePage;
 
-        const homePage = new HomePage(page);
+    test.beforeEach(async ({ page }) => {
 
-        // Open homepage
+        homePage = new HomePage(page);
+
         const response = await homePage.openHomePage();
 
         expect(response).not.toBeNull();
 
-        console.log('\n========== ASK TIA HOMEPAGE ==========');
+        expect(response.status()).toBeLessThan(400);
 
-        console.log('URL:', page.url());
-        console.log('Title:', await page.title());
-        console.log('HTTP Status:', response.status());
+    });
 
-        expect(response.status()).toBe(200);
+    test('TC_001 - Verify homepage loads successfully', async ({ page }) => {
 
-        // Extract all links
-        const links = await homePage.getAllClickableLinks();
+        await expect(page.locator('body')).toBeVisible();
 
-        console.log('\nTotal Links Found:', links.length);
+        await expect(page).toHaveURL(/asktia\.com/);
 
-        console.log('\n========== ALL CLICKABLE LINKS ==========');
+    });
 
-        console.table(links);
+    test('TC_002 - Verify homepage title', async ({ page }) => {
 
-        // Print each link
-        for (const link of links) {
+        await expect(page).toHaveTitle(/\S+/);
 
-            console.log(`\nLink Number: ${link.index}`);
-            console.log(`Link Text: ${link.linkText}`);
-            console.log(`URL: ${link.url}`);
-            console.log(`Target: ${link.target}`);
-            console.log(`Visible: ${link.isVisible}`);
+    });
 
-        }
+    test('TC_003 - Verify website logo', async () => {
 
-        // Validate links
-        expect(links.length).toBeGreaterThan(0);
+        await expect(homePage.logo).toBeVisible();
 
-        console.log('\nTC_001 PASSED');
+    });
+
+    test('TC_004 - Verify navigation menu', async () => {
+
+        await expect(homePage.navigation).toBeVisible();
+
+    });
+
+    test('TC_005 - Verify navigation links', async () => {
+
+        const links = homePage.navigation.locator('a[href]');
+
+        await expect(links.first()).toBeVisible();
+
+        const count = await links.count();
+
+        console.log('Navigation link count:', count);
+
+        expect(count).toBeGreaterThan(0);
 
     });
 

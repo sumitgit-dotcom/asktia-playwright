@@ -2,42 +2,68 @@ class HomePage {
 
     constructor(page) {
         this.page = page;
+
+        this.logo = page.locator('header img').first();
+
+        this.navigation = page.locator('header');
+
+        this.allLinks = page.locator('a[href]');
+
+        this.bookNowButton = page.getByRole('link', {
+            name: /book now/i
+        });
+
+        this.loginLink = page.getByRole('link', {
+            name: /log in|login/i
+        });
+
     }
 
     async openHomePage() {
+
         return await this.page.goto('https://asktia.com/', {
             waitUntil: 'domcontentloaded',
             timeout: 60000
         });
+
     }
 
-    async getAllClickableLinks() {
+    async getPageTitle() {
 
-        await this.page.locator('a[href]').first().waitFor({
-            state: 'attached',
-            timeout: 15000
-        });
+        return await this.page.title();
 
-        const links = await this.page.locator('a[href]').evaluateAll(elements => {
+    }
+
+    async getAllLinks() {
+
+        return await this.allLinks.evaluateAll(elements => {
 
             return elements.map((link, index) => ({
+
                 index: index + 1,
-                linkText: (
+
+                text: (
                     link.innerText ||
                     link.getAttribute('aria-label') ||
-                    link.getAttribute('title') ||
                     'No Text'
-                ).trim().replace(/\s+/g, ' '),
+                ).trim(),
 
                 url: link.href,
-                target: link.getAttribute('target') || 'Same Tab',
-                isVisible: link.getClientRects().length > 0
+
+                visible: link.getClientRects().length > 0
+
             }));
 
         });
 
-        return links;
     }
+
+    async getNavigationLinks() {
+
+        return await this.navigation.locator('a[href]').allTextContents();
+
+    }
+
 }
 
 module.exports = { HomePage };
