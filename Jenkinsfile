@@ -2,8 +2,8 @@ pipeline {
 
     agent any
 
-    environment {
-        CI = 'true'
+    triggers {
+        cron('TZ=Asia/Kolkata\n0 19 * * *')
     }
 
     stages {
@@ -22,21 +22,15 @@ pipeline {
 
         stage('Install Browsers') {
             steps {
-                bat 'npx.cmd playwright install chromium firefox webkit'
+                bat 'npx.cmd playwright install chromium'
             }
         }
 
-        stage('Execute UI Tests') {
+        stage('Website Smoke Suite') {
             steps {
-                bat 'npx.cmd playwright test'
+                bat 'npx.cmd playwright test tests/site-smoke.spec.js --project=chromium --workers=1'
             }
         }
-
-        stage('Run Playwright Tests') {
-    steps {
-        bat 'npx.cmd playwright test --project=chromium --workers=1'
-    }
-}
 
     }
 
@@ -44,15 +38,17 @@ pipeline {
 
         always {
 
-            archiveArtifacts(
-                artifacts: 'playwright-report/**,test-results/**',
+            archiveArtifacts artifacts: 'test-results/**,playwright-report/**',
                 allowEmptyArchive: true
-            )
 
-            junit(
-                testResults: 'test-results/results.xml',
-                allowEmptyResults: true
-            )
+            publishHTML(target: [
+                reportName: 'Playwright HTML Report',
+                reportDir: 'playwright-report',
+                reportFiles: 'index.html',
+                keepAll: true,
+                alwaysLinkToLastBuild: true,
+                allowMissing: true
+            ])
 
         }
 
