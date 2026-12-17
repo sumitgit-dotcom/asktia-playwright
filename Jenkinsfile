@@ -7,7 +7,6 @@ pipeline {
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 checkout scm
@@ -26,29 +25,26 @@ pipeline {
             }
         }
 
-        stage('Login Test Suite') {
+        stage('Login Tests') {
             steps {
                 catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-                    withEnv(['PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/login']) {
-                        bat 'npx.cmd playwright test tests/login.spec.js --project=chromium --workers=1 --reporter=html'
-                    }
+                    bat 'npx.cmd playwright test tests/login.spec.js --project=chromium --workers=1'
+                }
+            }
+        }
+
+        stage('Signup Tests') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    bat 'npx.cmd playwright test tests/signup.spec.js --project=chromium --workers=1'
                 }
             }
         }
 
         stage('Post Deployment Smoke Tests') {
-    steps {
-        bat 'npx.cmd playwright test tests/post-deployment-smoke.spec.js --project=chromium --workers=1'
-    }
-}
-    }}
-
-        stage('Signup Test Suite') {
             steps {
                 catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-                    withEnv(['PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/signup']) {
-                        bat 'npx.cmd playwright test tests/signup.spec.js --project=chromium --workers=1 --reporter=html'
-                    }
+                    bat 'npx.cmd playwright test tests/post-deployment-smoke.spec.js --project=chromium --workers=1'
                 }
             }
         }
@@ -60,11 +56,11 @@ pipeline {
         }
 
         success {
-            echo 'Login and Signup suites completed successfully.'
+            echo 'All Playwright test stages completed successfully.'
         }
 
         unstable {
-            echo 'One or more test suites failed. Check the Jenkins reports.'
+            echo 'One or more test stages failed. Check the Jenkins console output.'
         }
 
         failure {
