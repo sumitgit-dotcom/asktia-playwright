@@ -1,9 +1,9 @@
 pipeline {
-
     agent any
 
-    triggers {
-        cron('TZ=Asia/Kolkata\n0 19 * * *')
+    options {
+        timestamps()
+        disableConcurrentBuilds()
     }
 
     stages {
@@ -20,38 +20,48 @@ pipeline {
             }
         }
 
-        stage('Install Browsers') {
+        stage('Install Playwright Browser') {
             steps {
                 bat 'npx.cmd playwright install chromium'
             }
         }
 
-        stage('Website Smoke Suite') {
+        stage('Login Test Suite') {
             steps {
-                bat 'npx.cmd playwright test tests/site-smoke.spec.js --project=chromium --workers=1'
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    withEnv(['PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/login']) {
+                        bat 'npx.cmd playwright test tests/login.spec.js --project=chromium --workers=1 --reporter=html'
+                    }
+                }
             }
         }
 
+        stage('Signup Test Suite') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    withEnv(['PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/signup']) {
+                        bat 'npx.cmd playwright test tests/signup.spec.js --project=chromium --workers=1 --reporter=html'
+                    }
+                }
+            }
+        }
     }
 
     post {
-
         always {
-
-            archiveArtifacts artifacts: 'test-results/**,playwright-report/**',
-                allowEmptyArchive: true
-
-            publishHTML(target: [
-                reportName: 'Playwright HTML Report',
-                reportDir: 'playwright-report',
-                reportFiles: 'index.html',
-                keepAll: true,
-                alwaysLinkToLastBuild: true,
-                allowMissing: true
-            ])
-
+            archiveArtifacts artifacts: 'playwright-report/**,test-results/**', allowEmptyArchive: true
         }
 
-    }
+        success {
+            echo 'Login and Signup suites completed successfully.'
+        }
 
+        unstable {
+            echo 'One or more test suites failed. Check the Jenkins reports.'
+        }
+
+        failure {
+            echo 'Jenkins pipeline failed. Check the console output.'
+        }
+    }
 }
