@@ -36,6 +36,13 @@ pipeline {
             }
         }
 
+        stage('Post Deployment Smoke Tests') {
+    steps {
+        bat 'npx.cmd playwright test tests/post-deployment-smoke.spec.js --project=chromium --workers=1'
+    }
+}
+    }}
+
         stage('Signup Test Suite') {
             steps {
                 catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
