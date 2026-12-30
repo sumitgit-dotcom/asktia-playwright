@@ -1,9 +1,18 @@
+
 pipeline {
     agent any
+
+    triggers {
+        cron('0 13 * * *')
+    }
 
     options {
         timestamps()
         disableConcurrentBuilds()
+        buildDiscarder(logRotator(
+            numToKeepStr: '30'
+        ))
+        timeout(time: 90, unit: 'MINUTES')
     }
 
     stages {
@@ -19,52 +28,46 @@ pipeline {
             }
         }
 
-        stage('Install Playwright Browser') {
+        stage('Install Chromium') {
             steps {
                 bat 'npx.cmd playwright install chromium'
             }
         }
 
-        stage('Login Tests') {
+        stage('Daily Regression Suite') {
             steps {
-                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-                    bat 'npx.cmd playwright test tests/login.spec.js --project=chromium --workers=1'
-                }
-            }
-        }
-
-        stage('Signup Tests') {
-            steps {
-                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-                    bat 'npx.cmd playwright test tests/signup.spec.js --project=chromium --workers=1'
-                }
-            }
-        }
-
-        stage('Post Deployment Smoke Tests') {
-            steps {
-                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-                    bat 'npx.cmd playwright test tests/post-deployment-smoke.spec.js --project=chromium --workers=1'
-                }
+                bat 'npx.cmd playwright test --config=playwright.regression.config.js --project=chromium'
             }
         }
     }
 
     post {
         always {
-            archiveArtifacts artifacts: 'playwright-report/**,test-results/**', allowEmptyArchive: true
+            archiveArtifacts(
+                artifacts: 'reports/regression-html/**,test-results/regression/**',
+                allowEmptyArchive: true
+            )
+
+            publishHTML(target: [
+                reportName: 'Daily Regression HTML Report',
+                reportDir: 'reports/regression-html',
+                reportFiles: 'index.html',
+                keepAll: true,
+                alwaysLinkToLastBuild: true,
+                allowMissing: true
+            ])
         }
 
         success {
-            echo 'All Playwright test stages completed successfully.'
-        }
-
-        unstable {
-            echo 'One or more test stages failed. Check the Jenkins console output.'
+            echo 'Daily regression execution PASSED.'
         }
 
         failure {
-            echo 'Jenkins pipeline failed. Check the console output.'
+            echo 'Daily regression execution FAILED. Check the HTML report.'
+        }
+
+        cleanup {
+            echo 'Regression pipeline completed.'
         }
     }
 }
